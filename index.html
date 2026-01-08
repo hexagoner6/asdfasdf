@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>몬헌 와일즈 무기 · 몬스터 룰렛</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin-top: 30px;
+    }
+    .container {
+        display: flex;
+        justify-content: center;
+        gap: 60px;
+    }
+    .box {
+        text-align: center;
+    }
+    canvas {
+        display: block;
+        margin: 0 auto;
+    }
+    button {
+        font-size: 18px;
+        padding: 8px 20px;
+        margin-top: 10px;
+    }
+    .result {
+        font-size: 22px;
+        font-weight: bold;
+        margin-top: 10px;
+    }
+</style>
+</head>
+<body>
+
+<h1>몬스터헌터 와일즈 룰렛</h1>
+
+<div class="container">
+
+    <div class="box">
+        <h2>무기 룰렛</h2>
+        <canvas id="weaponWheel" width="300" height="300"></canvas>
+        <button onclick="onSpinWeapon()">무기 돌리기</button>
+        <div class="result" id="weaponResult"></div>
+    </div>
+
+    <div class="box">
+        <h2>몬스터 룰렛</h2>
+        <canvas id="monsterWheel" width="300" height="300"></canvas>
+        <button onclick="onSpinMonster()">몬스터 돌리기</button>
+        <div class="result" id="monsterResult"></div>
+    </div>
+
+</div>
+
+<script>
+function createRoulette(canvasId, items) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+    const R = canvas.width / 2;
+    const slice = (2 * Math.PI) / items.length;
+
+    let angle = 0;
+    let spinning = false;
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < items.length; i++) {
+            const start = angle + i * slice;
+            const end = start + slice;
+
+            ctx.beginPath();
+            ctx.moveTo(R, R);
+            ctx.arc(R, R, R, start, end);
+            ctx.fillStyle = i % 2 === 0 ? "#dddddd" : "#bbbbbb";
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(R, R);
+            ctx.rotate(start + slice / 2);
+            ctx.textAlign = "right";
+            ctx.font = "14px Arial";
+            ctx.fillStyle = "#000";
+            ctx.fillText(items[i], R - 10, 5);
+            ctx.restore();
+        }
+
+        ctx.fillStyle = "red";
+        ctx.beginPath();
+        ctx.moveTo(R - 8, 5);
+        ctx.lineTo(R + 8, 5);
+        ctx.lineTo(R, 20);
+        ctx.fill();
+    }
+
+    function spin(callback) {
+        if (spinning) return;
+        spinning = true;
+
+        const totalSpin = Math.random() * 4 * Math.PI + 6 * Math.PI;
+        const start = performance.now();
+        const duration = 2500;
+
+        function animate(t) {
+            const p = Math.min((t - start) / duration, 1);
+            const ease = 1 - Math.pow(1 - p, 3);
+
+            angle = totalSpin * ease;
+            draw();
+
+            if (p < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                spinning = false;
+                const pointer = (-Math.PI / 2 - angle) % (2 * Math.PI);
+                const index = Math.floor(
+                    (pointer + 2 * Math.PI) / slice
+                ) % items.length;
+                callback(items[index]);
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    draw();
+    return spin;
+}
+
+/* 데이터 */
+const weapons = [
+    "대검","태도","한손검","쌍검","해머","수렵피리","랜스",
+    "건랜스","슬래시액스","차지액스","조충곤",
+    "라이트보우건","헤비보우건","활"
+];
+
+const monsters = [
+    "알슈베르도","레 다우","우드 투나","누 이그드라","진 다하드",
+    "고어 마가라","타마미츠네","라기아크루스","셀레기오스",
+    "오메가 플라네테스","고그마지오스","조 시아"
+];
+
+/* 룰렛 생성 */
+const weaponSpinFunc = createRoulette("weaponWheel", weapons);
+const monsterSpinFunc = createRoulette("monsterWheel", monsters);
+
+/* 버튼 핸들러 */
+function onSpinWeapon() {
+    weaponSpinFunc(result => {
+        document.getElementById("weaponResult").innerText = result;
+    });
+}
+
+function onSpinMonster() {
+    monsterSpinFunc(result => {
+        document.getElementById("monsterResult").innerText = result;
+    });
+}
+</script>
+
+</body>
+</html>
